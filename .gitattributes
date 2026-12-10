@@ -1,0 +1,8 @@
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.npz binary
+*.xlsx binary
+*.gz binary
+# The index coverage file authenticates these exact CSV bytes.
+sh_sentiment/.sh4052_cache/index_history.csv -text

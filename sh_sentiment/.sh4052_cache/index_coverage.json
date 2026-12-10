@@ -1,0 +1,24 @@
+{
+  "since": "2026-11-28",
+  "until": "2026-12-04",
+  "pull_from": "2026-11-28",
+  "sources": {
+    "sh_close": {
+      "index": "Eastmoney",
+      "check_index": "1.000016",
+      "calendar_source": "Eastmoney",
+      "tencent_repairs": {},
+      "observations": 5,
+      "last": "2026-12-04"
+    },
+    "hsi_close": {
+      "index": "Eastmoney",
+      "check_index": "100.HSCEI",
+      "calendar_source": "Eastmoney",
+      "tencent_repairs": {},
+      "observations": 5,
+      "last": "2026-12-04"
+    }
+  },
+  "sha256": "3148fd950d9b3a76e0cb4d75048a33b231606184f22bc6b78be6d9c734097db9"
+}

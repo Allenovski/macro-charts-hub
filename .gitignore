@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+*.lock
+*.tmp
+.mplconfig/
+.runtime/
+outputs/*
+!outputs/latest/
+outputs/latest/*
+!outputs/latest/.gitkeep
+hk_lei/outputs/
+hk_lei/data/sync_meta.json
+global_liquidity/最新图表/
+sh_sentiment/SH_Sentiment_4052*
+
