@@ -14,10 +14,12 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / ".runtime"
 LATEST = ROOT / "outputs/latest"
+WEEKLY_MODULES = ("hk_lei", "global_liquidity", "sh_sentiment")
 FILES = {
     "hk_lei": ["01_hk_lei.png"],
     "global_liquidity": ["02_global_liquidity_lei.png", "03_global_liquidity_yc_infl.png"],
     "sh_sentiment": ["04_sh_sentiment_all.png", "05_sh_sentiment_3y.png"],
+    "csi500_h5": ["06_csi500_h5_signal.png"],
 }
 
 
@@ -79,6 +81,11 @@ def sh(offline, work, out):
     return [work / "SH_Sentiment_4052.png", work / "SH_Sentiment_4052_3Y.png"], dates, readings, detail.get("fallback", False), detail
 
 
+def csi500_h5(offline, work, out):
+    from csi500_h5 import update_csi500_h5 as engine
+    return engine.run_pipeline(offline=offline, work_dir=work, out_dir=out)
+
+
 def write_json(path, data):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
@@ -89,7 +96,7 @@ def worker(name, offline, out):
     from PIL import Image
     work = CACHE / name
     work.mkdir(parents=True, exist_ok=True)
-    fn = {"hk_lei": hk, "global_liquidity": global_charts, "sh_sentiment": sh}[name]
+    fn = {"hk_lei": hk, "global_liquidity": global_charts, "sh_sentiment": sh, "csi500_h5": csi500_h5}[name]
     images, dates, values, degraded, detail = fn(offline, work, out)
     for src, filename in zip(images, FILES[name], strict=True):
         with Image.open(src) as im:
@@ -139,10 +146,11 @@ def run_lock():
 
 def main():
     for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, 'reconfigure'):
-            stream.reconfigure(encoding='utf-8', errors='replace')
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", choices=FILES)
+    parser.add_argument("--all", action="store_true", help="Run weekly macro modules plus daily csi500_h5")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--worker", choices=FILES, help=argparse.SUPPRESS)
     parser.add_argument("--stage", type=Path, help=argparse.SUPPRESS)
@@ -153,9 +161,10 @@ def main():
         return 0
     CACHE.mkdir(exist_ok=True)
     LATEST.mkdir(parents=True, exist_ok=True)
+    selected = [args.only] if args.only else (list(FILES) if args.all else list(WEEKLY_MODULES))
     with run_lock():
         modules = {}
-        for name in [args.only] if args.only else FILES:
+        for name in selected:
             try:
                 try:
                     result = attempt(name, args.offline)
@@ -174,9 +183,14 @@ def main():
                       requested_mode="offline" if args.offline else "online", modules=modules,
                       images=[p for module in modules.values() for p in module["images"]])
         write_json(LATEST / "summary.json", report)
+        if "csi500_h5" in modules:
+            write_json(LATEST / "csi500_h5_summary.json", dict(
+                run_time_beijing=report["run_time_beijing"],
+                requested_mode=report["requested_mode"],
+                **modules["csi500_h5"],
+            ))
         return int(any(not module["success"] for module in modules.values()))
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
